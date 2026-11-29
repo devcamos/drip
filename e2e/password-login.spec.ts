@@ -47,6 +47,7 @@ async function login(page: Page, handle: string, secret: string, wrong = false) 
   if (!wrong) {
     if (await page.getByTestId("header-tag").isVisible().catch(() => false)) return;
     if (!(await form.isVisible().catch(() => false))) {
+      if (await page.getByRole("navigation", { name: "Main" }).isVisible().catch(() => false)) return;
       const signIn = page.getByRole("heading", { name: "Sign in to Drip", exact: true });
       if (!(await signIn.isVisible().catch(() => false))) return;
     }

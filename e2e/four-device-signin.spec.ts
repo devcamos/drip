@@ -20,6 +20,7 @@ async function login(page: Page, name: string, success: Locator) {
   if (!(await form.isVisible().catch(() => false))) {
     if (await success.isVisible().catch(() => false)) return;
     if (await page.getByTestId("header-tag").isVisible().catch(() => false)) return;
+    if (await page.getByRole("navigation", { name: "Main" }).isVisible().catch(() => false)) return;
   }
   await expect(form).toBeVisible();
   await form.getByLabel("Gamertag").fill(name);
