@@ -16,7 +16,9 @@ async function signup(page: Page, name: string) {
   await finishSignupRecovery(page);
 }
 async function login(page: Page, name: string, success: Locator) {
+  if (await success.isVisible().catch(() => false)) return;
   const form = page.getByRole("form", { name: "Password sign-in", exact: true });
+  await expect(form).toBeVisible();
   await form.getByLabel("Gamertag").fill(name);
   await form.getByLabel("Password", { exact: true }).fill(password);
   await withAuthRetry(page, () => form.getByRole("button", { name: "Sign in", exact: true }).click(), success);
