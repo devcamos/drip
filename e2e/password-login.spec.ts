@@ -43,8 +43,14 @@ async function setPassword(page: Page, handle: string, code: string, secret: str
   await withAuthRetry(page, () => form.getByRole("button", { name: "Save password" }).click(), form.getByText(/Password saved. Sign in as/));
 }
 async function login(page: Page, handle: string, secret: string, wrong = false) {
-  if (!wrong && await page.getByTestId("header-tag").isVisible().catch(() => false)) return;
   const form = page.getByRole("form", { name: "Password sign-in", exact: true });
+  if (!wrong) {
+    if (await page.getByTestId("header-tag").isVisible().catch(() => false)) return;
+    if (!(await form.isVisible().catch(() => false))) {
+      const signIn = page.getByRole("heading", { name: "Sign in to Drip", exact: true });
+      if (!(await signIn.isVisible().catch(() => false))) return;
+    }
+  }
   await expect(form).toBeVisible();
   await form.getByLabel("Gamertag").fill(handle); await form.getByLabel("Password", { exact: true }).fill(secret);
   await withAuthRetry(page, () => form.getByRole("button", { name: "Sign in" }).click(), wrong ? page.getByText("Gamertag or password is incorrect.") : page.getByTestId("header-tag"));
