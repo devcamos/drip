@@ -36,6 +36,7 @@ async function openFile() {
 }
 
 it("accepts a saved screenshot without another password or download and clears the checkpoint only after successful confirmation", async () => {
+  const trusted = vi.spyOn(db, "trustThisDevice");
   render(<Drip />); await openFile();
   expect(screen.queryByRole("button", { name: "Use a recovery code instead" })).toBeNull();
   expect(screen.queryByRole("region", { name: "Your accounts are empty" })).toBeNull();
@@ -50,6 +51,7 @@ it("accepts a saved screenshot without another password or download and clears t
   expect(await db.getItem("signupRecoveryRequired")).toBeDefined();
   fireEvent.click(next);
   await screen.findByRole("region", { name: "Your accounts are empty" });
+  expect(trusted).toHaveBeenCalledOnce();
   expect(await db.getItem("signupRecoveryRequired")).toBeUndefined();
   expect((await rawStore()).recoveryCodesSaved.vaultId).toBe(vaultId);
   expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();

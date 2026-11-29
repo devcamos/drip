@@ -136,22 +136,22 @@ it("resets with a fresh saved-passkey confirmation and leaves the password uncha
   expect(actions.setLoginPassword).toHaveBeenCalledWith("passkey-verified-root", "tester", "New password 456!", expect.any(Object));
 });
 
-it("keeps this device signed in only when the user ticks the box, before handing back", async () => {
+it("keeps this device signed in by default, before handing back", async () => {
   trust.trustThisDevice.mockResolvedValue(undefined);
   const signedIn = vi.fn(() => { expect(trust.trustThisDevice).toHaveBeenCalledOnce(); });
   render(<PasswordSignIn onSignedIn={signedIn} />);
   await waitFor(() => expect(screen.getByLabelText("Gamertag")).toHaveValue("tester"));
   const stay = screen.getByLabelText("Keep me signed in on this device");
-  expect(stay).not.toBeChecked();
-  fireEvent.click(stay); expect(stay).toBeChecked();
+  expect(stay).toBeChecked();
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Synthetic password 42!" } });
   fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
   await waitFor(() => expect(signedIn).toHaveBeenCalledOnce());
 });
-it("does not remember the device by default, and a remember failure keeps the sign-in", async () => {
+it("allows opting out of remembered sign-in, and a remember failure keeps the sign-in", async () => {
   const signedIn = vi.fn();
   const { unmount } = render(<PasswordSignIn onSignedIn={signedIn} />);
   await waitFor(() => expect(screen.getByLabelText("Gamertag")).toHaveValue("tester"));
+  fireEvent.click(screen.getByLabelText("Keep me signed in on this device"));
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Synthetic password 42!" } });
   fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
   await waitFor(() => expect(signedIn).toHaveBeenCalledOnce());

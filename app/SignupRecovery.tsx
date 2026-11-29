@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { loadData, signupRecoveryContext } from "@/lib/db";
+import { loadData, signupRecoveryContext, trustThisDevice } from "@/lib/db";
 import { originalRecoveryCodes } from "@/lib/original-recovery-codes";
 import { downloadRecoveryCodes } from "@/lib/recovery-codes";
 import { confirmRecoveryCodesSaved } from "@/lib/recovery-readiness";
@@ -60,6 +60,9 @@ export function SignupRecovery({ onSaved }: Readonly<{ onSaved: () => Promise<vo
     try {
       await confirmRecoveryCodesSaved(original.vaultId);
       setShowCodes(false);
+      // Completing the required original-code checkpoint should preserve the
+      // just-created account across an ordinary app reopen on this browser.
+      await trustThisDevice();
       await onSaved();
     } catch { setMessage("Could not save your confirmation. Your codes still work. Try again."); }
     finally { setBusy(false); }

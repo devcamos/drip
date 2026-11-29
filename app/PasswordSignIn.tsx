@@ -11,7 +11,7 @@ export function PasswordSignIn({ onSignedIn, disabled = false, onBusyChange, sho
   const [busy, setBusy] = useState(false); const [message, setMessage] = useState("");
   const [switchRequest, setSwitchRequest] = useState<AccountSwitchRequired>();
   const [deviceLimit, setDeviceLimit] = useState(false); const [managing, setManaging] = useState(false);
-  const [ownStay, setOwnStay] = useState(false);
+  const [ownStay, setOwnStay] = useState(true);
   // The locked screen shares one choice between password and passkey unlock.
   const stay = sharedStay ?? ownStay; const setStay = onStayChange ?? setOwnStay;
   const edited = useRef(false);
