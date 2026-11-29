@@ -45,11 +45,13 @@ async function setPassword(page: Page, handle: string, code: string, secret: str
 async function login(page: Page, handle: string, secret: string, wrong = false) {
   const form = page.getByRole("form", { name: "Password sign-in", exact: true });
   if (!wrong) {
-    if (await page.getByTestId("header-tag").isVisible().catch(() => false)) return;
+    const current = page.getByTestId("header-tag");
+    if (await current.isVisible().catch(() => false)) {
+      const value = (await current.textContent())?.toLowerCase() ?? "";
+      if (value.includes(handle.toLowerCase())) return;
+    }
     if (!(await form.isVisible().catch(() => false))) {
-      if (await page.getByRole("navigation", { name: "Main" }).isVisible().catch(() => false)) return;
-      const signIn = page.getByRole("heading", { name: "Sign in to Drip", exact: true });
-      if (!(await signIn.isVisible().catch(() => false))) return;
+      await page.goto("http://localhost:4321/#login");
     }
   }
   await expect(form).toBeVisible();
