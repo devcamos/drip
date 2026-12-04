@@ -23,18 +23,29 @@ async function setup(page: Page, handle = "recoverytest", nickname = "") {
 
 test("offline reload keeps accounts and never caches private APIs", async ({ page, context }) => {
   const code = await setup(page);
+  // Save leaves account detail. Return to Accounts and warm the document into
+  // the service-worker cache before going offline so restore is deterministic.
+  const accountsNav = page.getByRole("navigation").getByRole("button", { name: "Accounts", exact: true });
+  const cards = page.getByRole("region", { name: "Account cards", exact: true });
+  await accountsNav.click();
+  await expect(cards).toBeVisible();
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await page.reload();
+  await expect(cards).toBeVisible();
   // Authenticated endpoints must not enter any service-worker cache.
   await page.request.get("/api/cloud/status");
   await context.setOffline(true);
   await page.reload();
-  const overview = page.getByRole("region", { name: "Money overview", exact: true });
-  if (!(await overview.isVisible().catch(() => false))) await unlock(page, code);
-  const accountsNav = page.getByRole("navigation").getByRole("button", { name: "Accounts", exact: true });
-  const cards = page.getByRole("region", { name: "Account cards", exact: true });
-  if (!(await cards.isVisible().catch(() => false))) await accountsNav.click();
-  await expect(cards).toBeVisible({ timeout: 15_000 });
+  const signedIn = page.getByTestId("header-tag");
+  const unlockHeading = page.getByRole("heading", { name: /^(Sign in to Drip|Recover your account)$/ });
+  await expect.poll(async () => (await signedIn.isVisible().catch(() => false)) || (await unlockHeading.isVisible().catch(() => false))).toBe(true);
+  if (!(await signedIn.isVisible().catch(() => false))) await unlock(page, code);
+  await expect.poll(async () => {
+    if (await cards.isVisible().catch(() => false)) return true;
+    if (await accountsNav.isVisible().catch(() => false)) await accountsNav.click();
+    return cards.isVisible().catch(() => false);
+  }, { timeout: 15_000 }).toBe(true);
   await expect(page.getByText("£3,000.00").first()).toBeVisible();
   await expect(page.getByText(/Offline — Drip/)).toBeVisible();
   const urls = await page.evaluate(async () => (await Promise.all((await caches.keys()).map(async key => (await (await caches.open(key)).keys()).map(req => new URL(req.url).pathname)))).flat());
