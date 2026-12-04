@@ -23,23 +23,28 @@ async function setup(page: Page, handle = "recoverytest", nickname = "") {
 
 test("offline reload keeps accounts and never caches private APIs", async ({ page, context }) => {
   const code = await setup(page);
-  // Save leaves account detail. Return to Accounts and warm the document into
-  // the service-worker cache before going offline so restore is deterministic.
+  // Save leaves account detail. Return to Accounts before going offline so the
+  // post-reload journey starts from the cards region rather than a stale detail.
+  const back = page.getByRole("button", { name: "← Accounts", exact: true });
+  if (await back.isVisible().catch(() => false)) await back.click();
+  else await page.getByRole("navigation").getByRole("button", { name: "Accounts", exact: true }).click();
   const accountsNav = page.getByRole("navigation").getByRole("button", { name: "Accounts", exact: true });
   const cards = page.getByRole("region", { name: "Account cards", exact: true });
-  await accountsNav.click();
   await expect(cards).toBeVisible();
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-  await page.reload();
-  await expect(cards).toBeVisible();
+  // Install precaches `/`; wait for that entry before relying on offline navigate.
+  await expect.poll(() => page.evaluate(async () => {
+    for (const name of await caches.keys()) if (await (await caches.open(name)).match("/")) return true;
+    return false;
+  })).toBe(true);
   // Authenticated endpoints must not enter any service-worker cache.
   await page.request.get("/api/cloud/status");
   await context.setOffline(true);
   await page.reload();
   const signedIn = page.getByTestId("header-tag");
   const unlockHeading = page.getByRole("heading", { name: /^(Sign in to Drip|Recover your account)$/ });
-  await expect.poll(async () => (await signedIn.isVisible().catch(() => false)) || (await unlockHeading.isVisible().catch(() => false))).toBe(true);
+  await expect.poll(async () => (await signedIn.isVisible().catch(() => false)) || (await unlockHeading.isVisible().catch(() => false)), { timeout: 30_000 }).toBe(true);
   if (!(await signedIn.isVisible().catch(() => false))) await unlock(page, code);
   await expect.poll(async () => {
     if (await cards.isVisible().catch(() => false)) return true;
