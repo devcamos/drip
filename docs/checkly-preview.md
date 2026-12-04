@@ -36,6 +36,22 @@ Playwright traces. Recovery codes are not part of the monitor.
    Use a dedicated synthetic account created in the Preview database. Seed one
    clearly named test account with a stable, synthetic balance. Save its original
    recovery codes during initial signup; never add those codes to Checkly.
+
+   **Synthetic Preview identity (operators):**
+
+   | Field | Value |
+   | --- | --- |
+   | Gamertag | `checkly_preview` |
+   | Password | GitHub Actions environment secret `DRIP_CHECKLY_PASSWORD` in `checkly-preview` only |
+   | Account label (card match) | `Zopa` (`DRIP_CHECKLY_ACCOUNT_LABEL`) |
+   | Expected balance | `£1,000.00` (`DRIP_CHECKLY_EXPECTED_BALANCE`) |
+   | Checkly account id | GitHub Actions environment variable `CHECKLY_ACCOUNT_ID` |
+
+   Create that gamertag once in the Preview app (not Production) and keep one
+   seeded cash account whose card name matches the label above. Keep the
+   password out of this repository, chat logs, Slack, and recovery downloads that
+   are checked into git. Rotate by updating the GitHub secret and the Preview
+   account password together.
 3. In Vercel, enable **Protection Bypass for Automation** for the Drip project
    and copy its Preview bypass secret into the GitHub environment secret above.
    Keep Preview Deployment Protection enabled. Never use a Production bypass

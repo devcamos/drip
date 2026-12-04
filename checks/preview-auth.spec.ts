@@ -41,13 +41,17 @@ async function signOutAndConfirm(context: BrowserContext, page: Page) {
   await page.getByRole("button", { name: /Open profile and settings for/ }).click();
   await page.getByRole("dialog", { name: "Profile & settings", exact: true })
     .getByRole("button", { name: "Sign out", exact: true }).click();
+  // Local lock flips the UI before cloud cookie revocation finishes.
   await expect(page.getByRole("heading", { name: "Sign in to Drip" })).toBeVisible();
+  await expect(page.getByText(/Cloud session sign-out is not yet confirmed|Cloud sign-out is waiting|Could not confirm cloud sign-out/)).toHaveCount(0, { timeout: 30_000 });
 
-  const response = await context.request.get(new URL("/api/auth/get-session", baseUrl).toString(), {
-    headers: { "x-vercel-protection-bypass": bypass },
-  });
-  expect(response.status()).toBe(200);
-  expect(await response.json()).toBeNull();
+  await expect.poll(async () => {
+    const response = await context.request.get(new URL("/api/auth/get-session", baseUrl).toString(), {
+      headers: { "x-vercel-protection-bypass": bypass },
+    });
+    if (response.status() !== 200) return response.status();
+    return response.json();
+  }, { timeout: 30_000 }).toBeNull();
 }
 
 async function ensureServerSessionClosed(context: BrowserContext, page: Page) {
