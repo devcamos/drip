@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { loadData, signupRecoveryContext, trustThisDevice } from "@/lib/db";
+import { loadData, signupRecoveryContext } from "@/lib/db";
 import { originalRecoveryCodes } from "@/lib/original-recovery-codes";
 import { downloadRecoveryCodes } from "@/lib/recovery-codes";
 import { confirmRecoveryCodesSaved } from "@/lib/recovery-readiness";
 import { authClient, connect } from "@/lib/cloud";
 import { AuthLayout } from "./AuthScreen";
 import { SignOutButton } from "./DeviceSession";
+import { keepSignedIn } from "./StaySignedIn";
 
 type Original = { codes: string[]; vaultId: string; handle?: string };
 
@@ -60,9 +61,9 @@ export function SignupRecovery({ onSaved }: Readonly<{ onSaved: () => Promise<vo
     try {
       await confirmRecoveryCodesSaved(original.vaultId);
       setShowCodes(false);
-      // Completing the required original-code checkpoint should preserve the
-      // just-created account across an ordinary app reopen on this browser.
-      await trustThisDevice();
+      // Remember this browser when possible, but never block account access if
+      // the optional trusted-device write fails (same posture as password sign-in).
+      await keepSignedIn(true);
       await onSaved();
     } catch { setMessage("Could not save your confirmation. Your codes still work. Try again."); }
     finally { setBusy(false); }
