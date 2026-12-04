@@ -66,3 +66,18 @@ it("lets the user dismiss a notice without saving", async () => {
   expect(screen.queryByRole("region", { name: "Listed rate update" })).not.toBeInTheDocument();
   expect(onChange).not.toHaveBeenCalled();
 });
+
+it("surfaces a save failure when confirming the listed rate cannot persist", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+    checkedAt: "2026-12-04T12:00:00.000Z",
+    attribution: "Rates powered by DepositScout — depositscout.com",
+    products: [{
+      sourceKey: "zopa-easy-access", provider: "Zopa", providerSlug: "zopa", accountName: "Smart Saver",
+      accountType: "Easy Access", ratePct: 6.5, accessKind: "easy", lastCheckedAt: null,
+    }],
+  })));
+  render(<RateMonitorPanel account={account} onChange={async () => false} />);
+  await screen.findByRole("region", { name: "Listed rate update" });
+  await userEvent.click(screen.getByRole("button", { name: "Confirm listed rate" }));
+  expect(await screen.findByRole("status")).toHaveTextContent(/Could not save the listed rate/);
+});
