@@ -30,11 +30,15 @@ describe("rate monitor matching", () => {
   });
 
   it("uses a pinned monitorSourceKey and skips missing pins, credit and dividend accounts", () => {
-    const pinned = product({ sourceKey: "zopa-notice", accountName: "Notice", accountType: "Notice", accessKind: "notice", ratePct: 5 });
-    expect(matchCatalogueProducts(account({ monitorSourceKey: "zopa-notice" }), [product(), pinned])).toEqual([pinned]);
+    const pinned = product({ sourceKey: "zopa-smart-2", accountName: "Smart Saver 2", ratePct: 5 });
+    expect(matchCatalogueProducts(account({ monitorSourceKey: "zopa-smart-2" }), [product(), pinned])).toEqual([pinned]);
     expect(matchCatalogueProducts(account({ monitorSourceKey: "gone" }), [product()])).toEqual([]);
     expect(matchCatalogueProducts(account({ productCategory: "credit-card" }), [product()])).toEqual([]);
     expect(matchCatalogueProducts(account({ rateType: "dividend", productCategory: "stocks-funds" }), [product()])).toEqual([]);
+    // Stale pin after a provider edit must not keep the old product's listed rate.
+    expect(matchCatalogueProducts(account({ provider: "Chip", monitorSourceKey: "zopa-easy-access" }), [product(), product({ sourceKey: "chip", provider: "Chip", providerSlug: "chip" })])).toEqual([
+      product({ sourceKey: "chip", provider: "Chip", providerSlug: "chip" }),
+    ]);
   });
 
   it("matches slug or compacted provider names and category aliases", () => {

@@ -58,5 +58,8 @@ describe("refreshRateCatalogue", () => {
       expect.objectContaining({ headers: expect.objectContaining({ "If-None-Match": "W/\"zopa-1\"" }) }),
     );
     expect(catalogue.products).toHaveLength(1);
+    expect(catalogue.checkedAt).toBe("2026-12-04T12:00:00.000Z");
+    // All-304 success still renews freshness so the cache does not expire on the old stamp.
+    expect(readRateCatalogue(Date.parse("2026-12-05T11:00:00Z"))?.products).toHaveLength(1);
   });
 });

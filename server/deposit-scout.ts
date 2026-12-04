@@ -84,7 +84,6 @@ export async function refreshRateCatalogue(options: {
   const products: RateCatalogueProduct[] = [];
   const etags: Record<string, string> = { ...(previous?.etags ?? {}) };
   let attribution = previous?.attribution ?? ATTRIBUTION;
-  let anyFresh = false;
 
   for (const slug of slugs) {
     const page = await fetchProviderPage(slug, apiKey, previous?.etags[slug], fetcher);
@@ -92,17 +91,17 @@ export async function refreshRateCatalogue(options: {
       products.push(...(previous?.products.filter(product => product.providerSlug === slug) ?? []));
       continue;
     }
-    anyFresh = true;
     products.push(...page.products);
     if (page.etag) etags[slug] = page.etag;
     if (page.attribution?.trim()) attribution = page.attribution.trim().slice(0, 200);
   }
 
   // Deduplicate by sourceKey while preferring freshly fetched rows.
+  // A successful refresh — including an all-304 revalidation — renews freshness.
   const byKey = new Map<string, RateCatalogueProduct>();
   for (const product of products) byKey.set(product.sourceKey, product);
   const next: CacheEntry = {
-    fetchedAt: anyFresh || !previous ? now : previous.fetchedAt,
+    fetchedAt: now,
     products: [...byKey.values()],
     attribution: attribution || ATTRIBUTION,
     etags,

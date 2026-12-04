@@ -66,7 +66,9 @@ export function matchCatalogueProducts(account: Pick<Account, "id" | "provider" 
   if (account.rateType !== "interest" || isCreditAccount(account as Account)) return [];
   if (account.monitorSourceKey) {
     const pinned = catalogue.find(product => product.sourceKey === account.monitorSourceKey);
-    return pinned ? [pinned] : [];
+    if (!pinned) return [];
+    // Drop stale pins after provider/category edits — never reuse another product's listed rate.
+    if (providerMatches(account.provider, pinned) && categoryMatches(account, pinned)) return [pinned];
   }
   return catalogue.filter(product => providerMatches(account.provider, product) && categoryMatches(account, product));
 }
