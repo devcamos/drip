@@ -103,6 +103,8 @@ export function AccountForm({ existing, onSave, onCancel, initialCategory }: Rea
         balanceReviewedAt: !existing || M.round2(b) !== existing.balance ? reviewedOn : existing.balanceReviewedAt,
         rateReviewedAt: !existing || r !== existing.ratePct || rateType !== existing.rateType ? reviewedOn : existing.rateReviewedAt,
         paymentDateReviewedAt: frequency !== "daily" && (!existing || frequency !== existing.frequency || next !== existing.nextPayoutDate) ? reviewedOn : existing?.paymentDateReviewedAt,
+        // Provider/category edits must drop a DepositScout pin so listed rates cannot cross products.
+        monitorSourceKey: existing?.monitorSourceKey && name === existing.provider && category === existing.productCategory ? existing.monitorSourceKey : undefined,
         bonus: hasBonus ? { amount: M.round2(Number(bonusAmount)), expectedDate: bonusDate } : undefined,
         colour, payouts: existing?.payouts ?? [], events: existing?.events ?? [], createdAt,
         rateHistory: existing?.rateHistory ?? [{ from: createdAt.slice(0, 10), ratePct: r }] };

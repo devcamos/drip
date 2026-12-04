@@ -12,7 +12,9 @@ import { StockPrice } from "./stocks/StockPrice";
 import { StockReading } from "./stocks/StockReading";
 import { useUnsavedDraft } from "./useDraftGuard";
 import { AccountReviewPanel } from "./AccountReview";
+import { RateMonitorPanel } from "./RateMonitor";
 import { confirmAccountFiguresReviewed } from "@/lib/account-review";
+import { rateHistoryLabel } from "@/lib/rate-monitor";
 const today = () => M.localToday();
 const fmtDate = (date: string) => new Date(date + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const incomeLabel = { interest: "Interest", dividend: "Dividend", bonus: "Bonus" };
@@ -143,6 +145,7 @@ export function AccountDetail({ a, onBack, onEdit, onDelete, onArchive, onChange
     </div>
     <p className="muted">{a.marketValuation ? "Your saved market estimate. Dividend predictions retain your recorded income assumptions." : "Your entered balance. Predictions and recorded income never change it automatically."}</p>
     {reviewPanel}
+    <RateMonitorPanel account={a} onChange={onChange} />
     {a.positionReviewRequired && <section className="banner warn" aria-label="Share position needs review"><span>Check your recorded shares after this cash movement. Price updates and capital return are paused until you confirm the position.</span><button className="btn ghost small" onClick={onEdit}>Update share position</button></section>}
     {events.some(event => event.date > today()) && <p role="status" className="banner warn">An earlier entry has a future date. Check your provider's current balance and use Update balance to correct your saved figure if needed.</p>}
     {a.rateType === "dividend" && <><StockPrice key={a.id} account={a} onChange={onChange} onEdit={onEdit} onBack={onBack} /><StockInvestmentSummary account={a} onEdit={onEdit} /><StockReading holdingName={a.holdingName} /></>}
@@ -161,7 +164,7 @@ export function AccountDetail({ a, onBack, onEdit, onDelete, onArchive, onChange
     <IncomeHistory a={a} onChange={onChange} />
     {events.length > 0 && <section className="panel"><h2 style={{ marginTop: 0 }}>Top-ups, withdrawals and updates</h2><ul className="list" data-testid="events">{events.map((e, i) => <li key={`${e.date}-${i}`}><span>{eventStyle[e.type].label}<br /><span className="muted">{fmtDate(e.date)}</span></span><b className={eventStyle[e.type].className}>{eventStyle[e.type].prefix}{M.gbp(e.amount)}</b></li>)}</ul></section>}
     {legacy.length > 0 && <details className="panel"><summary>Previous interest estimates</summary><p className="muted">Older Drip versions added these estimates to your balance. They aren&apos;t recorded income. Your saved balance has been preserved; update it using your provider&apos;s current figure.</p><ul className="list">{legacy.map(row => <li key={row.period}><span>{row.period}</span><b>{M.gbp(row.amount)}</b></li>)}</ul></details>}
-    {(a.rateHistory?.length ?? 0) > 1 && <section className="panel"><h2 style={{ marginTop: 0 }}>Rate history</h2><ul className="list">{a.rateHistory!.toReversed().map(r => <li key={r.from}><span>{r.from === "0000-01-01" ? "Since added" : `From ${fmtDate(r.from)}`}</span><b>{r.ratePct}%</b></li>)}</ul></section>}
+    {(a.rateHistory?.length ?? 0) > 1 && <section className="panel"><h2 style={{ marginTop: 0 }}>Rate history</h2><ul className="list">{a.rateHistory!.toReversed().map(r => <li key={r.from}><span>{r.from === "0000-01-01" ? "Since added" : `From ${fmtDate(r.from)}`}{rateHistoryLabel(r) ? <><br /><span className="muted">{rateHistoryLabel(r)}</span></> : null}</span><b>{r.ratePct}%</b></li>)}</ul></section>}
     <div className="row-gap"><button className="btn ghost" onClick={onEdit}>Edit</button>{onArchive && <button className="btn ghost" onClick={onArchive}>Archive account</button>}<button className="btn danger" onClick={onDelete}>Delete</button></div>
   </>;
 }
