@@ -330,10 +330,11 @@ function lowestBalanceFrom(a: Pick<Account, "balance" | "events">, date: string)
 }
 
 /** Record a rate change effective from `date`; ratePct becomes the rate in force on `today`. */
-export function applyRateChange<A extends Pick<Account, "ratePct" | "rateHistory" | "createdAt">>(a: A, ratePct: number, date: string, today: string): A {
+export function applyRateChange<A extends Pick<Account, "ratePct" | "rateHistory" | "createdAt">>(a: A, ratePct: number, date: string, today: string, source?: RatePeriod["source"]): A {
   if (!(ratePct >= 0 && ratePct < 100)) throw new Error("Rate must be between 0% and 100%");
   const base = migrateRates(a).rateHistory!;
-  const history = [...base.filter((p) => p.from !== date), { from: date, ratePct }].sort((x, y) => x.from.localeCompare(y.from));
+  const period: RatePeriod = source ? { from: date, ratePct, source } : { from: date, ratePct };
+  const history = [...base.filter((p) => p.from !== date), period].sort((x, y) => x.from.localeCompare(y.from));
   return { ...a, rateHistory: history, ratePct: rateOn(history, today) };
 }
 

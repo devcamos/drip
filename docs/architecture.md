@@ -41,8 +41,10 @@ flowchart LR
         Notify["Notification API + dispatch"]
         Feedback["Authenticated feedback API"]
         Exchange["Exchange-rate API"]
+        Rates["Savings-rate catalogue API"]
         Incidents["API error boundary<br/>server/incidents"]
         Cron["Production daily cron"] --> Notify
+        Cron --> Rates
     end
     Auth --> DB[("Neon Postgres")]
     Cloud --> DB
@@ -52,6 +54,7 @@ flowchart LR
     Notify -->|"Generic Web Push"| Push["Push provider"]
     Push --> Worker
     Exchange --> FX["Frankfurter"]
+    Rates --> DepositScout["DepositScout<br/>shared public rates"]
     Slack["Slack #incidents"]
 ```
 
@@ -88,6 +91,7 @@ flowchart TB
         View --> Schedule["Reminder schedule<br/>lib/payment-reminders"]
         View --> FeedbackUI["Feedback form<br/>app/Feedback"]
         View --> HandleUI["Profile gamertag settings<br/>app/accounts/ProfileSettings"]
+        View --> RateUI["Listed-rate confirm UI<br/>app/RateMonitor · lib/rate-monitor"]
         Schedule --> Phone["Phone-reminder client<br/>lib/phone-reminders"]
     end
     subgraph Server["Server trust boundary"]
@@ -96,6 +100,7 @@ flowchart TB
         PushAPI["Reminder validation and dispatch<br/>server/notifications/"]
         FeedbackAPI["Feedback validation and inbox<br/>server/feedback/"]
         HandleAPI["Profile handle reservation<br/>app/api/identity/handle · server/handle-reservations"]
+        RatesAPI["Shared savings-rate catalogue<br/>app/api/rates · server/deposit-scout"]
         ErrorBoundary["API error boundary and correlation<br/>server/incidents.ts"]
         DB[("Postgres<br/>auth metadata, encrypted vaults,<br/>reminders and submitted feedback")]
         Auth --> DB
@@ -108,12 +113,15 @@ flowchart TB
         PushAPI --> ErrorBoundary
         FeedbackAPI --> ErrorBoundary
         HandleAPI --> ErrorBoundary
+        RatesAPI --> ErrorBoundary
     end
     Session --> Auth
     Sync --> API
     Phone --> PushAPI
     FeedbackUI --> FeedbackAPI
     HandleUI --> HandleAPI
+    RateUI -->|"catalogue only · no holdings"| RatesAPI
+    RatesAPI --> DepositScout["DepositScout"]
     ErrorBoundary -->|"5xx only · bounded delivery"| Slack["Slack #incidents"]
 ```
 
@@ -121,6 +129,7 @@ flowchart TB
 - **Sessions and devices:** Better Auth verifies cloud sessions. Drip limits active cloud sessions to four device profiles; local unlock and cloud authentication are separate. See [session policy](session-policy.md) and [device management](device-management.md).
 - **Profile name changes:** cloud sign-in passkeys provide a fresh, five-minute, one-use server session proof before a display gamertag rename. The marker is server-written and hidden from clients; the rename and proof consumption share one Postgres transaction. Password authentication alone cannot authorize a rename. See [gamertag reservation](design/gamertag-reservation.md).
 - **Sync:** local data is the working copy. Cloud writes use version checks; conflicts are surfaced rather than merged automatically. A cloud restore contains only data that successfully synced.
+- **Listed rates:** a shared DepositScout catalogue is cached server-side and matched locally. Confirming a listed rate writes `rateHistory` with `source: "monitor"`; the server never receives which products a user holds. See [rate monitor](rate-monitor.md).
 - **Reminders:** schedule dates, frequencies and time zone leave the encrypted vault; push endpoints are encrypted at rest. Notifications omit account names and financial values. See [payment notifications](payment-notifications.md).
 - **Feedback:** the user deliberately submits a message and chosen area. Feedback is not end-to-end encrypted and is readable by authorised reviewers; no account records are automatically attached. An authorised agent can query it when invoked. See [feedback and agent triage](feedback.md).
 - **Incidents:** API 5xx responses and uncaught route exceptions receive a correlation reference and a short-lived, best-effort Slack alert when `DRIP_INCIDENT_SLACK_WEBHOOK` is configured. Alerts contain environment, route, method, status, error class and a one-way fingerprint; they omit request data, cookies, credentials, account values and raw error messages. Slack failures do not replace the app response. Configure and exercise the webhook in Preview first; Production credentials are not part of this change. See [incident reporting](incidents.md).

@@ -1,4 +1,7 @@
 {
   "buildCommand": "npm run validate:deployment && npm run build",
-  "crons": [{ "path": "/api/notifications/dispatch", "schedule": "0 9 * * *" }]
+  "crons": [
+    { "path": "/api/notifications/dispatch", "schedule": "0 9 * * *" },
+    { "path": "/api/rates/refresh", "schedule": "15 6 * * *" }
+  ]
 }

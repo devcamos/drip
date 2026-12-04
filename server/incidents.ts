@@ -33,7 +33,8 @@ function safeRoute(request: Request): string {
   if (pathname.startsWith("/api/auth/")) return "/api/auth/[action]";
   const publicRoutes = new Set([
     "/api/cloud", "/api/cloud/status", "/api/recovery-codes", "/api/feedback",
-    "/api/exchange-rates", "/api/notifications/config", "/api/notifications/dispatch",
+    "/api/exchange-rates", "/api/rates/catalogue", "/api/rates/refresh",
+    "/api/notifications/config", "/api/notifications/dispatch",
     "/api/notifications/subscription", "/api/notifications/test",
   ]);
   return publicRoutes.has(pathname) ? pathname : "/api/[route]";
