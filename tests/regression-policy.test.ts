@@ -294,4 +294,14 @@ describe("regression evidence guard", () => {
     expect(readme).toContain("npm run test:regression");
     expect(policy).toContain("authoritative all-layer command");
   });
+  it("keeps dependency bumps inside the governance catalog", () => {
+    const c = JSON.parse(readFileSync(new URL("../tools/regression/catalog.json", import.meta.url), "utf8")) as Catalog;
+    const governance = c.features.find(feature => feature.id === "governance");
+    expect(governance?.sources).toContain("package.json");
+    expect(governance?.tests).toContain("tests/regression-policy.test.ts");
+    const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+    // Major jest-dom migrations stay on a dedicated PR; minor bumps must not leap to v8 here.
+    expect(pkg.devDependencies["@testing-library/jest-dom"]).toMatch(/^\^7\./);
+  });
 });
+
