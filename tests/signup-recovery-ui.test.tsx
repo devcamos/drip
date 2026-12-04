@@ -36,6 +36,7 @@ async function openFile() {
 }
 
 it("accepts a saved screenshot without another password or download and clears the checkpoint only after successful confirmation", async () => {
+  const trusted = vi.spyOn(db, "trustThisDevice");
   render(<Drip />); await openFile();
   expect(screen.queryByRole("button", { name: "Use a recovery code instead" })).toBeNull();
   expect(screen.queryByRole("region", { name: "Your accounts are empty" })).toBeNull();
@@ -50,10 +51,21 @@ it("accepts a saved screenshot without another password or download and clears t
   expect(await db.getItem("signupRecoveryRequired")).toBeDefined();
   fireEvent.click(next);
   await screen.findByRole("region", { name: "Your accounts are empty" });
+  expect(trusted).toHaveBeenCalledOnce();
   expect(await db.getItem("signupRecoveryRequired")).toBeUndefined();
   expect((await rawStore()).recoveryCodesSaved.vaultId).toBe(vaultId);
   expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
   await expect(db.signupRecoveryContext()).rejects.toThrow(/Sign in again/);
+});
+
+it("still continues to Accounts when remembering this device fails after confirmation", async () => {
+  vi.spyOn(db, "trustThisDevice").mockRejectedValue(new Error("Synthetic trusted-device failure"));
+  render(<Drip />); await openFile();
+  fireEvent.click(screen.getByRole("checkbox", { name: /I’ve saved a screenshot/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Continue to Accounts" }));
+  await screen.findByRole("region", { name: "Your accounts are empty" });
+  expect(screen.queryByText(/Could not save your confirmation/)).toBeNull();
+  expect(await db.getItem("signupRecoveryRequired")).toBeUndefined();
 });
 
 it("offers a download and requires the same explicit saved-copy acknowledgement", async () => {

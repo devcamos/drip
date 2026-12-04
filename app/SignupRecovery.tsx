@@ -7,6 +7,7 @@ import { confirmRecoveryCodesSaved } from "@/lib/recovery-readiness";
 import { authClient, connect } from "@/lib/cloud";
 import { AuthLayout } from "./AuthScreen";
 import { SignOutButton } from "./DeviceSession";
+import { keepSignedIn } from "./StaySignedIn";
 
 type Original = { codes: string[]; vaultId: string; handle?: string };
 
@@ -60,6 +61,9 @@ export function SignupRecovery({ onSaved }: Readonly<{ onSaved: () => Promise<vo
     try {
       await confirmRecoveryCodesSaved(original.vaultId);
       setShowCodes(false);
+      // Remember this browser when possible, but never block account access if
+      // the optional trusted-device write fails (same posture as password sign-in).
+      await keepSignedIn(true);
       await onSaved();
     } catch { setMessage("Could not save your confirmation. Your codes still work. Try again."); }
     finally { setBusy(false); }

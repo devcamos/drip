@@ -17,6 +17,16 @@ async function signup(page: Page, name: string) {
 }
 async function login(page: Page, name: string, success: Locator) {
   const form = page.getByRole("form", { name: "Password sign-in", exact: true });
+  if (!(await form.isVisible().catch(() => false))) {
+    if (await success.isVisible().catch(() => false)) return;
+    const current = page.getByTestId("header-tag");
+    if (await current.isVisible().catch(() => false)) {
+      const value = (await current.textContent())?.toLowerCase() ?? "";
+      if (value.includes(name.toLowerCase())) return;
+    }
+    await page.goto("http://localhost:4321/#login");
+  }
+  await expect(form).toBeVisible();
   await form.getByLabel("Gamertag").fill(name);
   await form.getByLabel("Password", { exact: true }).fill(password);
   await withAuthRetry(page, () => form.getByRole("button", { name: "Sign in", exact: true }).click(), success);

@@ -29,8 +29,12 @@ test("offline reload keeps accounts and never caches private APIs", async ({ pag
   await page.request.get("/api/cloud/status");
   await context.setOffline(true);
   await page.reload();
-  await unlock(page, code);
-  await expect(page.getByRole("region", { name: "Money overview", exact: true })).toBeVisible();
+  const overview = page.getByRole("region", { name: "Money overview", exact: true });
+  if (!(await overview.isVisible().catch(() => false))) await unlock(page, code);
+  const accountsNav = page.getByRole("navigation").getByRole("button", { name: "Accounts", exact: true });
+  const cards = page.getByRole("region", { name: "Account cards", exact: true });
+  if (!(await cards.isVisible().catch(() => false))) await accountsNav.click();
+  await expect(cards).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("£3,000.00").first()).toBeVisible();
   await expect(page.getByText(/Offline — Drip/)).toBeVisible();
   const urls = await page.evaluate(async () => (await Promise.all((await caches.keys()).map(async key => (await (await caches.open(key)).keys()).map(req => new URL(req.url).pathname)))).flat());

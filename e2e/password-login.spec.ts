@@ -44,6 +44,25 @@ async function setPassword(page: Page, handle: string, code: string, secret: str
 }
 async function login(page: Page, handle: string, secret: string, wrong = false) {
   const form = page.getByRole("form", { name: "Password sign-in", exact: true });
+  const current = page.getByTestId("header-tag");
+  const signedInAsHandle = async () => {
+    if (!(await current.isVisible().catch(() => false))) return false;
+    const value = (await current.textContent())?.toLowerCase() ?? "";
+    return value.includes(handle.toLowerCase());
+  };
+  if (!wrong) {
+    if (await signedInAsHandle()) return;
+    if (!(await form.isVisible().catch(() => false))) {
+      await page.goto("http://localhost:4321/#login");
+    }
+    const deadline = Date.now() + 10_000;
+    while (Date.now() < deadline) {
+      if (await signedInAsHandle()) return;
+      if (await form.isVisible().catch(() => false)) break;
+      await page.waitForTimeout(200);
+    }
+  }
+  await expect(form).toBeVisible();
   await form.getByLabel("Gamertag").fill(handle); await form.getByLabel("Password", { exact: true }).fill(secret);
   await withAuthRetry(page, () => form.getByRole("button", { name: "Sign in" }).click(), wrong ? page.getByText("Gamertag or password is incorrect.") : page.getByTestId("header-tag"));
 }
