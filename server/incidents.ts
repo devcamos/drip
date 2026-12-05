@@ -44,7 +44,7 @@ function safeErrorType(error: unknown): string {
   return /^[A-Za-z][A-Za-z0-9_.-]{0,39}$/.test(name) ? name : "UnknownError";
 }
 
-function safeErrorSummary(error: unknown): string {
+export function safeErrorSummary(error: unknown): string {
   const message = error instanceof Error ? `${error.name} ${error.message}` : "";
   if (/database|postgres|neon|sql|ECONNREFUSED/i.test(message)) return "database dependency failed";
   if (/timeout|timed out|AbortError|TimeoutError/i.test(message)) return "dependency timed out";

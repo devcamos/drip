@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+import { safeErrorSummary } from "./incidents";
 import { APIError } from "better-auth/api";
 import type { Pool, PoolClient } from "@neondatabase/serverless";
 import { withPasswordOwner } from "./password-transaction";
@@ -76,7 +77,17 @@ export async function guardDeviceAuthResponse(work: () => Promise<Response>): Pr
   return requestAdmission.run({}, async () => {
     let response: Response;
     try { response = await work(); }
-    catch { response = Response.json({ code: "AUTH_UNAVAILABLE", message: "Could not complete sign-in. Try again shortly." }, { status: 503, headers: { "Cache-Control": "no-store" } }); }
+    catch (error) {
+      if (!requestAdmission.getStore()?.failure) {
+        console.error(JSON.stringify({
+          event: "drip.auth.failure",
+          summary: safeErrorSummary(error),
+        }));
+      }
+      response = Response.json({ code: "AUTH_UNAVAILABLE", message: "Could not complete sign-in. Try again shortly." }, {
+        status: 503, headers: { "Cache-Control": "no-store" },
+      });
+    }
     const failure = requestAdmission.getStore()?.failure;
     if (!failure) return response;
     return Response.json(failure.body, { status: failure.statusCode, headers: { "Cache-Control": "no-store" } });
