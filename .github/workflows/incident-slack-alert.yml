@@ -35,10 +35,10 @@ jobs:
               raise SystemExit("Missing or invalid DRIP_INCIDENT_SLACK_WEBHOOK Actions secret")
 
           text = (
-              f":rotating_light: *Drip GitHub incident alert* ({os.environ['EVENT_ACTION']})\\n"
+              f":rotating_light: *Drip GitHub incident alert* ({os.environ['EVENT_ACTION']})\n"
               f"*{os.environ['REPOSITORY']}#{os.environ['ISSUE_NUMBER']}* — "
-              f"{os.environ['ISSUE_TITLE']}\\n"
-              f"Labels: {os.environ.get('ISSUE_LABELS', '')}\\n"
+              f"{os.environ['ISSUE_TITLE']}\n"
+              f"Labels: {os.environ.get('ISSUE_LABELS', '')}\n"
               f"<{os.environ['ISSUE_URL']}|Open issue>"
           )
           payload = json.dumps({"text": text}).encode("utf-8")
