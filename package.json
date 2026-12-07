@@ -26,25 +26,25 @@
     "test:calendar": "npm run test:calendar:unit && npm run test:calendar:integration && npm run test:calendar:e2e"
   },
   "dependencies": {
-    "@better-auth/passkey": "1.7.28",
-    "@neondatabase/serverless": "1.2.1",
-    "better-auth": "1.7.28",
+    "@better-auth/passkey": "1.7.29",
+    "@neondatabase/serverless": "1.2.2",
+    "better-auth": "1.7.29",
     "https-proxy-agent": "9.1.0",
-    "next": "16.4.6",
+    "next": "16.5.0",
     "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "web-push": "4.0.0",
-    "ws": "8.23.0",
+    "ws": "8.23.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@babel/parser": "8.1.3",
-    "@playwright/test": "^1.65.1",
+    "@babel/parser": "8.1.5",
+    "@playwright/test": "^1.65.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.13",
+    "@testing-library/user-event": "^14.6.14",
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
@@ -56,7 +56,7 @@
     "fake-indexeddb": "^6.2.8",
     "jsdom": "^31.0.1",
     "typescript": "^7.0",
-    "vite": "8.4.0",
+    "vite": "8.4.1",
     "vitest": "^5.1.1"
   },
   "overrides": {
