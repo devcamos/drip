@@ -117,7 +117,14 @@ it.each([false, true])("strips queued signup cookies and tokens after cap or dat
 it("keeps successful cookies and fails closed when the auth handler throws before a response exists", async () => {
   const success = await guardDeviceAuthResponse(async () => Response.json({ token: "allowed" }, { headers: { "Set-Cookie": "allowed-cookie" } }));
   expect(success.headers.get("set-cookie")).toBe("allowed-cookie");
-  const failure = await guardDeviceAuthResponse(async () => { throw new Error("database credentials"); });
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  let failure: Response;
+  try {
+    failure = await guardDeviceAuthResponse(async () => { throw new Error("database credentials"); });
+    expect(log.mock.calls).toEqual([[JSON.stringify({ event: "drip.auth.failure", summary: "database dependency failed" })]]);
+  } finally {
+    log.mockRestore();
+  }
   expect(failure.status).toBe(503); expect(failure.headers.has("set-cookie")).toBe(false);
   expect(await failure.text()).not.toContain("credentials");
 });

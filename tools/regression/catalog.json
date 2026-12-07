@@ -366,7 +366,8 @@
         "integration/device-management.test.ts",
         "tests/saved-experience.integration.test.tsx",
         "e2e/saved-experience.e2e.spec.ts",
-        "tests/device-management.unit.test.ts"
+        "tests/device-management.unit.test.ts",
+        "tests/incidents.test.ts"
       ]
     },
     {
