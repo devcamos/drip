@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { sendIncident, withApiIncidents } from "../server/incidents";
+import { safeErrorSummary, sendIncident, withApiIncidents } from "../server/incidents";
 
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
@@ -109,4 +109,11 @@ it("uses only the approved Slack incoming-hook host and path", async () => {
     await sendIncident(incident, { webhook, fetcher });
   }
   expect(fetcher).not.toHaveBeenCalled();
+});
+
+
+it("summarizes device-auth database failures without leaking provider details", () => {
+  const summary = safeErrorSummary(new Error("Failed to initialize database adapter password=ultra-secret"));
+  expect(summary).toBe("database dependency failed");
+  expect(summary).not.toMatch(/initialize|adapter|password|ultra-secret/i);
 });
