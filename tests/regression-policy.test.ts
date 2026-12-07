@@ -303,5 +303,13 @@ describe("regression evidence guard", () => {
     // Major jest-dom migrations stay on a dedicated PR; minor bumps must not leap to v8 here.
     expect(pkg.devDependencies["@testing-library/jest-dom"]).toMatch(/^\^7\./);
   });
+  it("makes PR Intelligence wait for repository CI and architecture analysis", () => {
+    const workflow = readFileSync(new URL("../.github/workflows/pr-architecture-intelligence.yml", import.meta.url), "utf8");
+    expect(workflow).toContain("uses: ./.github/workflows/ci.yml");
+    expect(workflow).toContain("needs: [ci, review]");
+    expect(workflow).toContain("needs.ci.result");
+    expect(workflow).toContain("needs.review.result");
+    expect(workflow).toContain("Repository CI did not pass; PR Intelligence cannot pass.");
+  });
 });
 

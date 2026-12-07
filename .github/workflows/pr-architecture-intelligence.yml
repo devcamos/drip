@@ -2,7 +2,6 @@ name: PR Architecture Intelligence
 
 on:
   pull_request:
-    # `synchronize` reruns the review whenever new commits are pushed to an open PR.
     types: [opened, synchronize, reopened]
   workflow_dispatch:
 
@@ -15,7 +14,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  ci:
+    if: github.event_name == 'pull_request'
+    name: Repository CI
+    uses: ./.github/workflows/ci.yml
+
   review:
+    name: Architecture analysis
     uses: devonte-amos-apps/pr-intelligence/.github/workflows/pr-architecture-intelligence.yml@v1
     with:
       rules-path: architecture-rules.json
@@ -23,3 +28,33 @@ jobs:
       dependency-cruiser-dirs: app lib server
     secrets:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+
+  evaluate:
+    name: PR Intelligence
+    if: always()
+    needs: [ci, review]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every PR evaluation to pass
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          CI_RESULT: ${{ needs.ci.result }}
+          ARCHITECTURE_RESULT: ${{ needs.review.result }}
+        run: |
+          {
+            echo "## PR readiness"
+            echo ""
+            echo "- Repository CI: $CI_RESULT"
+            echo "- Architecture analysis: $ARCHITECTURE_RESULT"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$ARCHITECTURE_RESULT" != "success" ]; then
+            echo "Architecture analysis did not pass."
+            exit 1
+          fi
+
+          if [ "$EVENT_NAME" = "pull_request" ] && [ "$CI_RESULT" != "success" ]; then
+            echo "Repository CI did not pass; PR Intelligence cannot pass."
+            exit 1
+          fi

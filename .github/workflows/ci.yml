@@ -1,5 +1,9 @@
 name: CI
-on: { push: { branches: [main] }, pull_request: {} }
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -51,7 +55,4 @@ jobs:
         run: |
           echo "## Playwright report" >> "$GITHUB_STEP_SUMMARY"
           node tools/regression/playwright-summary.mjs
-          {
-            echo ""
-            echo "Download the **playwright-report** artifact from this run, unzip it, and open with \`npx playwright show-report playwright-report\`."
-          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Download the playwright-report artifact, unzip it, and open it with the Playwright report command." >> "$GITHUB_STEP_SUMMARY"
