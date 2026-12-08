@@ -52,7 +52,7 @@ For the architecture and trust boundaries, see [Architecture](docs/architecture.
 - [Device management](docs/device-management.md) and [guided recovery](docs/guided-recovery.md)
 - [Payment calendar](docs/payment-calendar.md) and [phone notifications](docs/payment-notifications.md)
 - [Feedback inbox and agent triage](docs/feedback.md)
-- [Exchange rates](docs/exchange-rates.md) and [investment statistics](docs/dividend-investment-stats.md)
+- [Exchange rates](docs/exchange-rates.md), [listed rate monitor](docs/rate-monitor.md) and [investment statistics](docs/dividend-investment-stats.md)
 - [Regression policy and test layers](docs/testing/regression-policy.md)
 - [App updates and saved links](docs/app-updates.md)
 - [UI screenshots](docs/screenshots/)

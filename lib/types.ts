@@ -10,7 +10,8 @@ export interface PendingBonus { amount: number; expectedDate: string }
 export interface Payout { id?: string; date: string; amount: number; kind: "expected" | "actual"; incomeType?: IncomeType }
 
 export interface BalanceEvent { id?: string; type: "topup" | "withdraw" | "set" | "interest"; date: string; amount: number }
-export interface RatePeriod { from: string; ratePct: number } // rate in force from this date
+export type RateSource = "manual" | "monitor";
+export interface RatePeriod { from: string; ratePct: number; source?: RateSource } // rate in force from this date
 export interface StockInvestment {
   shares: number;
   averagePriceGBP: number; // provider's GBP cost per share; independent of market value
@@ -55,6 +56,7 @@ export interface Account {
   events?: BalanceEvent[]; // top-ups, withdrawals and manual balance updates
   accruedThrough?: string; // legacy estimate history only; estimates no longer change balances
   rateHistory?: RatePeriod[]; // sorted by from; ratePct mirrors the rate in force today
+  monitorSourceKey?: string; // optional DepositScout product id pinned after a confirmed match
   createdAt: string;
 }
 

@@ -26,6 +26,12 @@ describe("regression evidence guard", () => {
   it("keeps dashboard calculations, UI interactions and mobile journey in separate layers", () => {
     const c = JSON.parse(readFileSync(new URL("../tools/regression/catalog.json", import.meta.url), "utf8")) as Catalog;
     expect(c.pyramids?.find(row => row.featureId === "analytics-dashboard")).toEqual({ featureId: "analytics-dashboard", unit: ["tests/analytics-dashboard.test.ts"], integration: ["tests/analytics-dashboard.integration.test.tsx", "tests/payment-carousel.integration.test.tsx"], browser: ["e2e/analytics-dashboard.e2e.spec.ts"] });
+    expect(c.pyramids?.find(row => row.featureId === "rate-monitor")).toEqual({
+      featureId: "rate-monitor",
+      unit: ["tests/rate-monitor.test.ts", "tests/deposit-scout.test.ts", "tests/rate-catalogue-api.test.ts"],
+      integration: ["tests/rate-monitor.integration.test.tsx"],
+      browser: ["e2e/rate-monitor.e2e.spec.ts"],
+    });
   });
   it("limits hosted Checkly login checks to successful Preview deployments and their exact commit", () => {
     const workflow = readFileSync(new URL("../.github/workflows/checkly-preview.yml", import.meta.url), "utf8");
@@ -76,7 +82,7 @@ describe("regression evidence guard", () => {
     for (const config of [domainConfig, appConfig]) {
       expect(config.test?.coverage?.thresholds).toMatchObject({ lines: 90, statements: 90, functions: 90, branches: 90 });
     }
-    expect(domainConfig.test?.coverage?.include).toEqual(expect.arrayContaining(["lib/maths.ts", "lib/money-storage.ts", "lib/stock-investment.ts", "lib/stock-reading.ts", "server/notifications/model.ts"]));
+    expect(domainConfig.test?.coverage?.include).toEqual(expect.arrayContaining(["lib/maths.ts", "lib/money-storage.ts", "lib/rate-monitor.ts", "lib/stock-investment.ts", "lib/stock-reading.ts", "server/notifications/model.ts"]));
     expect(appConfig.test?.coverage?.include).toEqual(expect.arrayContaining(["app/**", "lib/**", "server/**"]));
   });
   it("does not record credential-bearing browser traces or screenshots", () => {

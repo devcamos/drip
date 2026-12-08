@@ -52,6 +52,8 @@ describe("rate history", () => {
     a = M.applyRateChange(a, 6, "2026-11-01", "2026-11-02"); // same date replaces
     expect(a.rateHistory).toHaveLength(2);
     expect(a.ratePct).toBe(6);
+    a = M.applyRateChange(a, 5.5, "2026-11-03", "2026-11-03", "monitor");
+    expect(a.rateHistory?.at(-1)).toMatchObject({ from: "2026-11-03", ratePct: 5.5, source: "monitor" });
     expect(() => M.applyRateChange(a, -1, "2026-11-01", "2026-11-02")).toThrow();
     expect(() => M.applyRateChange(a, 100, "2026-11-01", "2026-11-02")).toThrow();
   });
