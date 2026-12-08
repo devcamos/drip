@@ -1,0 +1,54 @@
+name: Incident issue to Slack
+
+on:
+  issues:
+    types: [labeled, reopened]
+
+permissions: {}
+
+jobs:
+  notify:
+    if: >-
+      contains(github.event.issue.labels.*.name, 'incident') ||
+      contains(github.event.issue.labels.*.name, 'hotfix') ||
+      contains(github.event.issue.labels.*.name, 'blocker')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send sanitized alert to Slack
+        env:
+          SLACK_WEBHOOK: ${{ secrets.DRIP_INCIDENT_SLACK_WEBHOOK }}
+          REPOSITORY: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          ISSUE_LABELS: ${{ join(github.event.issue.labels.*.name, ', ') }}
+          EVENT_ACTION: ${{ github.event.action }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          webhook = os.environ.get("SLACK_WEBHOOK", "")
+          if not webhook.startswith("https://hooks.slack.com/services/"):
+              raise SystemExit("Missing or invalid DRIP_INCIDENT_SLACK_WEBHOOK Actions secret")
+
+          text = (
+              f":rotating_light: *Drip GitHub incident alert* ({os.environ['EVENT_ACTION']})\n"
+              f"*{os.environ['REPOSITORY']}#{os.environ['ISSUE_NUMBER']}* — "
+              f"{os.environ['ISSUE_TITLE']}\n"
+              f"Labels: {os.environ.get('ISSUE_LABELS', '')}\n"
+              f"<{os.environ['ISSUE_URL']}|Open issue>"
+          )
+          payload = json.dumps({"text": text}).encode("utf-8")
+          request = urllib.request.Request(
+              webhook,
+              data=payload,
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          with urllib.request.urlopen(request, timeout=10) as response:
+              if response.status < 200 or response.status >= 300:
+                  raise SystemExit(f"Slack webhook returned HTTP {response.status}")
+          PY
